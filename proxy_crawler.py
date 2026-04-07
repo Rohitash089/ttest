@@ -11,6 +11,7 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
+from selenium.webdriver.common.by import By
 
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -30,34 +31,38 @@ PROXY_PORT = "8080"
 def setup_driver(headless=True, specific_agent=None, project_id=None):
     if not os.path.exists(CHROME_BIN):
         print(f"[-] Error: Portable Chrome binary not found at: {CHROME_BIN}")
-        print("[-] Please download 'Chrome for Testing' (Linux64) and extract it next to this script.")
         sys.exit(1)
     if not os.path.exists(DRIVER_BIN):
         print(f"[-] Error: Local ChromeDriver not found at: {DRIVER_BIN}")
-        print("[-] Please download 'ChromeDriver' (Linux64) and extract it next to this script.")
         sys.exit(1)
     
-    if not os.access(CHROME_BIN, os.X_OK):
-        print("[*] Fixing permission for Chrome binary...")
-        os.chmod(CHROME_BIN, 0o755)
-    if not os.access(DRIVER_BIN, os.X_OK):
-        print("[*] Fixing permission for ChromeDriver binary...")
-        os.chmod(DRIVER_BIN, 0o755)
+    print(f"[*] Using Portable Chrome: {CHROME_BIN}")
+    
+    if os.path.exists(DRIVER_BIN):
+        if not os.access(DRIVER_BIN, os.X_OK):
+            os.chmod(DRIVER_BIN, 0o755)
 
     if project_id:
         profile_dir = os.path.join(SCRIPT_DIR, "chrome_profiles", f"profile-{project_id}")
     else:
         profile_dir = os.path.join(SCRIPT_DIR, "chrome_profiles", "default-proxy-profile")
     
-    options = Options()
+    if not os.path.exists(profile_dir):
+        os.makedirs(profile_dir, exist_ok=True)
     
+    options = Options()
     options.binary_location = CHROME_BIN
     
     if headless:
         options.add_argument('--headless=new') 
     
     options.add_argument('--no-sandbox')
+    options.add_argument('--disable-setuid-sandbox')
+    options.add_argument('--disable-zygote')
     options.add_argument('--disable-dev-shm-usage') 
+    options.add_argument('--disable-gpu')
+    options.add_argument('--disable-software-rasterizer')
+    options.add_argument('--disable-extensions')
     options.add_argument(f'--user-data-dir={profile_dir}')
     options.add_argument(f'--proxy-server={PROXY_HOST}:{PROXY_PORT}')
 
@@ -75,7 +80,6 @@ def setup_driver(headless=True, specific_agent=None, project_id=None):
     options.add_argument("--log-level=3") 
 
     service = Service(executable_path=DRIVER_BIN)
-    
     driver = webdriver.Chrome(service=service, options=options)
     return driver
 
