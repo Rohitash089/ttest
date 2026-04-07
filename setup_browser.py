@@ -81,14 +81,23 @@ def main():
     if os.path.exists(source_driver_folder): shutil.rmtree(source_driver_folder)
 
     # 6. Set Permissions
-    print("[+] Setting executable permissions...")
-    chrome_bin = os.path.join("chrome-linux64", "chrome")
+    print("[+] Setting recursive executable permissions (755)...")
+    chrome_dir = "chrome-linux64"
+    chrome_bin = os.path.join(chrome_dir, "chrome")
     
-    if os.path.exists(dest_driver):
-        set_executable(dest_driver)
-    
-    if os.path.exists(chrome_bin):
-        set_executable(chrome_bin)
+    # Use a loop or subprocess for recursive chmod
+    try:
+        if os.path.exists(chrome_dir):
+            for root, dirs, files in os.walk(chrome_dir):
+                for momo in dirs:
+                    os.chmod(os.path.join(root, momo), 0o755)
+                for momo in files:
+                    os.chmod(os.path.join(root, momo), 0o755)
+        
+        if os.path.exists(dest_driver):
+            os.chmod(dest_driver, 0o755)
+    except Exception as e:
+        print(f"[-] Warning: Could not set all permissions: {e}")
 
     print("-" * 50)
     print("[✔] SUCCESS! Environment is ready.")
